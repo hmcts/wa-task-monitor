@@ -17,25 +17,39 @@ Last reviewed on: **15/04/2025**
 
 ## Purpose
 
-The **wa-task-monitor** application interacts with the Camunda REST API to identify and process tasks that meet specific conditions, such as:
+Task Monitor runs jobs requested through `POST /monitor/tasks/jobs`. Camunda handles routine task initiation.
+After it commits a new task, Camunda sends the initiation request directly to Task Management.
 
-- The Task level variable taskState is 'Unconfigured'
-- Over a minimum age threshold
+```mermaid
+sequenceDiagram
+    participant C as Camunda
+    participant T as Task Management
+    C->>C: Commit the new task
+    C->>T: POST /task/{task-id}/initiation
+```
 
-The latter condition would be set at 60 seconds to start with but can be adjusted as appropriate. It should be set long
-enough so that we do not select any Tasks that are currently being Configured. Note we also want to avoid picking up
-delayed Tasks which may be in the Unconfigured state but in the taskState variable is not at the Task scope.
+The scheduled `TASK_INITIATION_FAILURES` job retries tasks whose task-local `cftTaskState` is still
+`unconfigured` after the retry delay (2 minutes by default). When the time limit is enabled, the job
+retries tasks within that window (120 minutes by default) and reports older unconfigured tasks.
+It also reports tasks whose retry fails.
 
-![wa-monitor-unconfigured-tasks-service](TaskMonitor.png)
-
-Once the Tasks are returned the Configuration process for each one would be triggered by invoking the
-wa-task-management-service using the following endpoint: POST /task-configuration/{task-id}.
-
-However, this would require a different approach to the one above whereby it can be done by simply providing the
-appropriate TaskId. Task Management Service would then retrieve the Task from Camunda and update it over Rest. The
-following diagram shows the process:
-
-![wa-monitor-unconfigured-tasks-service](TaskConfigurationOverRest.png)
+```mermaid
+sequenceDiagram
+    participant B as Batch runner
+    participant M as Task Monitor
+    participant C as Camunda
+    participant T as Task Management
+    B->>M: Run TASK_INITIATION_FAILURES
+    M->>C: Find stale unconfigured tasks
+    loop Each eligible task
+        M->>C: Read current task variables
+        M->>T: POST /task/{task-id}/initiation
+    end
+    opt Time limit enabled
+        M->>C: Find overdue unconfigured tasks
+    end
+    M->>M: Log failed retries and overdue tasks
+```
 
 ## Prerequisites
 
@@ -76,6 +90,17 @@ To build the project execute the following command:
 Make sure `wa-workflow-api` and `wa_task_management_api` services are running, then execute:
 
     ./gradlew functional
+
+#### Verify initiation in AAT before promotion
+
+Once the legacy caller has stopped in AAT and the candidate Monitor version is deployed there,
+run these functional checks against AAT. Record both results before promoting the change.
+
+- In `camunda-bpm`, run `TaskInitiationOnCreateFunctionalTest.should_initiate_task_when_task_committed_successfully`
+  with immediate initiation enabled. Verify that the test runs and the new task becomes `unassigned` before the retry delay.
+- In `wa-task-monitor`, run `MonitorTaskJobControllerForTaskInitiationFailuresJobTest`. It creates a task with a
+  missing case, checks that it is still `unconfigured` at retry age, corrects its case reference and runs
+  `TASK_INITIATION_FAILURES`. It verifies that Task Management returns the same task as `unassigned` on the correct case.
 
 ### Running contract or pact tests:
 

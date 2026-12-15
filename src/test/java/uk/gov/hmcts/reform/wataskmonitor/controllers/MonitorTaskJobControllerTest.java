@@ -38,18 +38,18 @@ class MonitorTaskJobControllerTest {
 
     @Test
     void should_succeed_and_return_job_name() {
-        MonitorTaskJobRequest monitorTaskJobRequest = new MonitorTaskJobRequest(new JobDetails(JobName.INITIATION));
+        MonitorTaskJobRequest monitorTaskJobRequest = new MonitorTaskJobRequest(new JobDetails(JobName.TERMINATION));
         CompletableFuture<String> future = CompletableFuture.completedFuture("Success");
         when(monitorTaskJobService.execute(monitorTaskJobRequest.getJobDetails().getName())).thenReturn(future);
 
         ResponseEntity<MonitorTaskJobRequest> response = monitorTaskJobController.monitorTaskJob(monitorTaskJobRequest);
-        assertEquals(JobName.INITIATION, response.getBody().getJobDetails().getName());
+        assertEquals(JobName.TERMINATION, response.getBody().getJobDetails().getName());
         verify(monitorTaskJobService, times(1)).execute(monitorTaskJobRequest.getJobDetails().getName());
     }
 
     @Test
     void should_return_internal_server_error_when_exception_thrown() {
-        MonitorTaskJobRequest monitorTaskJobRequest = new MonitorTaskJobRequest(new JobDetails(JobName.INITIATION));
+        MonitorTaskJobRequest monitorTaskJobRequest = new MonitorTaskJobRequest(new JobDetails(JobName.TERMINATION));
 
         CompletableFuture<String> future = CompletableFuture.failedFuture(new RuntimeException("Job execution failed"));
         when(monitorTaskJobService.execute(monitorTaskJobRequest.getJobDetails().getName())).thenReturn(future);

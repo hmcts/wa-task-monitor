@@ -4,8 +4,6 @@ import lombok.Getter;
 
 @Getter
 public enum ResourceEnum {
-    CAMUNDA_TASKS_UNCONFIGURED(
-        "camunda/camunda-search-taskState-unconfigured.json"),
     CAMUNDA_TASKS_CFT_TASK_STATE_UNCONFIGURED(
         "camunda/camunda-search-cftTaskState-unconfigured.json"),
     CAMUNDA_HISTORIC_TASKS_PENDING_TERMINATION(

@@ -51,55 +51,6 @@ class CamundaServiceTest {
         lenient().when(initiationJobConfig.getCamundaTimeLimit()).thenReturn(120L);
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void should_get_unconfigured_tasks_using_initiation_query(boolean timeLimitEnabled) throws JSONException {
-        List<CamundaTask> tasks = InitiationHelpers.getMockedTasks();
-        when(initiationJobConfig.isCamundaTimeLimitFlag()).thenReturn(timeLimitEnabled);
-        when(camundaClient.getTasks(
-            eq(SOME_SERVICE_TOKEN),
-            eq("0"),
-            eq("100"),
-            queryCaptor.capture()
-        )).thenReturn(tasks);
-
-        List<CamundaTask> result = camundaService.getInitiationCandidates(SOME_SERVICE_TOKEN);
-
-        JSONObject query = new JSONObject(queryCaptor.getValue());
-        assertThat(result).isEqualTo(tasks);
-        assertThat(query.has("createdAfter")).isEqualTo(timeLimitEnabled);
-        assertThat(query.has("createdBefore")).isFalse();
-        assertThat(query.getString("taskDefinitionKey")).isEqualTo("processTask");
-    }
-
-    @Test
-    void should_apply_configured_time_limit_to_initiation_candidates() throws JSONException {
-        long configuredTimeLimitMinutes = 45L;
-        final ZonedDateTime earliestExpectedCutoff = ZonedDateTime.now()
-            .minusMinutes(configuredTimeLimitMinutes)
-            .minusSeconds(1);
-        when(initiationJobConfig.isCamundaTimeLimitFlag()).thenReturn(true);
-        when(initiationJobConfig.getCamundaTimeLimit()).thenReturn(configuredTimeLimitMinutes);
-        when(camundaClient.getTasks(
-            eq(SOME_SERVICE_TOKEN),
-            eq("0"),
-            eq("100"),
-            queryCaptor.capture()
-        )).thenReturn(InitiationHelpers.getMockedTasks());
-
-        camundaService.getInitiationCandidates(SOME_SERVICE_TOKEN);
-
-        JSONObject query = new JSONObject(queryCaptor.getValue());
-        ZonedDateTime latestExpectedCutoff = ZonedDateTime.now()
-            .minusMinutes(configuredTimeLimitMinutes)
-            .plusSeconds(1);
-        ZonedDateTime createdAfter = ZonedDateTime.parse(
-            query.getString("createdAfter"),
-            DateTimeFormatter.ofPattern(CAMUNDA_DATE_REQUEST_PATTERN)
-        );
-        assertThat(createdAfter).isBetween(earliestExpectedCutoff, latestExpectedCutoff);
-    }
-
     @Test
     void should_report_only_tasks_older_than_the_configured_time_limit() throws JSONException {
         long configuredTimeLimitMinutes = 45L;

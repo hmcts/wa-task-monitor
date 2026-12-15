@@ -9,7 +9,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.taskmonitor.util.AwaitilityIntegrationTestConfig;
@@ -47,7 +46,6 @@ import static uk.gov.hmcts.reform.wataskmonitor.controllers.MonitorTaskJobContro
 import static uk.gov.hmcts.reform.wataskmonitor.domain.taskmanagement.request.enums.InitiateTaskOperation.INITIATION;
 import static uk.gov.hmcts.reform.wataskmonitor.services.jobs.initiation.CamundaService.CAMUNDA_DATE_REQUEST_PATTERN;
 
-@TestPropertySource(properties = "configuration.initiateTasksOnCreate=true")
 @ExtendWith(OutputCaptureExtension.class)
 @Import(AwaitilityIntegrationTestConfig.class)
 class MonitorTaskJobControllerForTaskInitiationFailuresJobTest extends SpringBootIntegrationBaseTest {
