@@ -2,7 +2,6 @@ package uk.gov.hmcts.reform.wataskmonitor.services.jobs.failure.initiation;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.reform.wataskmonitor.domain.camunda.CamundaTask;
 import uk.gov.hmcts.reform.wataskmonitor.domain.jobs.GenericJobOutcome;
@@ -28,18 +27,14 @@ public class TaskInitiationFailuresJob implements JobService {
     private final TaskInitiationFailuresLogService taskInitiationFailuresLogService;
     private final CamundaService camundaService;
     private final InitiationService initiationService;
-    private final boolean initiateTasksOnCreate;
 
     @Autowired
     public TaskInitiationFailuresJob(TaskInitiationFailuresLogService taskInitiationFailuresLogService,
                                      CamundaService camundaService,
-                                     InitiationService initiationService,
-                                     @Value("${configuration.initiateTasksOnCreate:false}")
-                                     boolean initiateTasksOnCreate) {
+                                     InitiationService initiationService) {
         this.taskInitiationFailuresLogService = taskInitiationFailuresLogService;
         this.camundaService = camundaService;
         this.initiationService = initiationService;
-        this.initiateTasksOnCreate = initiateTasksOnCreate;
     }
 
     @Override
@@ -50,17 +45,13 @@ public class TaskInitiationFailuresJob implements JobService {
     @Override
     public void run(String serviceToken) {
         log.info("Starting task {} job.", TASK_INITIATION_FAILURES);
-        List<CamundaTask> failedTasks = new ArrayList<>();
-        if (initiateTasksOnCreate) {
-            List<CamundaTask> tasks = camundaService.getStaleUnconfiguredTasks(serviceToken);
-            GenericJobReport initiationReport = initiationService.initiateTasks(
-                tasks,
-                serviceToken,
-                TASK_INITIATION_FAILURES.name()
-            );
-            failedTasks.addAll(reportFailedInitiations(tasks, initiationReport));
-        }
-
+        List<CamundaTask> tasks = camundaService.getStaleUnconfiguredTasks(serviceToken);
+        GenericJobReport initiationReport = initiationService.initiateTasks(
+            tasks,
+            serviceToken,
+            TASK_INITIATION_FAILURES.name()
+        );
+        List<CamundaTask> failedTasks = new ArrayList<>(reportFailedInitiations(tasks, initiationReport));
         failedTasks.addAll(camundaService.getInitiationFailuresForReporting(serviceToken));
         Map<String, CamundaTask> uniqueFailedTasks = new LinkedHashMap<>();
         failedTasks.forEach(task -> uniqueFailedTasks.putIfAbsent(task.getId(), task));

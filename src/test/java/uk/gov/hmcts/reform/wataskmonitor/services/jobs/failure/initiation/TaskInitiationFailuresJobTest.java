@@ -18,7 +18,6 @@ import java.util.List;
 
 import static java.util.Collections.singletonList;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.wataskmonitor.domain.taskmonitor.JobName.TASK_INITIATION_FAILURES;
@@ -42,15 +41,13 @@ class TaskInitiationFailuresJobTest {
         taskInitiationFailuresJob = new TaskInitiationFailuresJob(
             taskInitiationFailuresLogService,
             camundaService,
-            initiationService,
-            false
+            initiationService
         );
     }
 
     @ParameterizedTest(name = "jobName: {0} expected: {1}")
     @CsvSource({
         "TERMINATION, false",
-        "INITIATION, false",
         "AD_HOC_DELETE_PROCESS_INSTANCES, false",
         "TASK_INITIATION_FAILURES, true",
         "TASK_TERMINATION_FAILURES, false"
@@ -60,13 +57,7 @@ class TaskInitiationFailuresJobTest {
     }
 
     @Test
-    void should_initiate_failed_tasks_when_feature_flag_is_enabled() {
-        taskInitiationFailuresJob = new TaskInitiationFailuresJob(
-            taskInitiationFailuresLogService,
-            camundaService,
-            initiationService,
-            true
-        );
+    void should_retry_stale_unconfigured_tasks() {
         List<CamundaTask> tasks = List.of(new CamundaTask(
             "some taskId",
             "some name",
@@ -105,12 +96,6 @@ class TaskInitiationFailuresJobTest {
 
     @Test
     void should_report_current_and_historic_failures() {
-        taskInitiationFailuresJob = new TaskInitiationFailuresJob(
-            taskInitiationFailuresLogService,
-            camundaService,
-            initiationService,
-            true
-        );
         CamundaTask initiatedTask = new CamundaTask(
             "initiated taskId",
             "some name",
@@ -160,12 +145,6 @@ class TaskInitiationFailuresJobTest {
 
     @Test
     void should_not_report_duplicate_task_returned_as_current_and_historic_failure() {
-        taskInitiationFailuresJob = new TaskInitiationFailuresJob(
-            taskInitiationFailuresLogService,
-            camundaService,
-            initiationService,
-            true
-        );
         CamundaTask failedTask = new CamundaTask(
             "failed taskId",
             "some name",
@@ -198,7 +177,7 @@ class TaskInitiationFailuresJobTest {
     }
 
     @Test
-    void should_report_initiation_failures_when_feature_flag_is_disabled() {
+    void should_report_overdue_tasks_when_there_are_no_stale_tasks_to_retry() {
         List<CamundaTask> tasks = List.of(new CamundaTask(
             "some taskId",
             "some name",
@@ -208,17 +187,11 @@ class TaskInitiationFailuresJobTest {
 
         when(camundaService.getInitiationFailuresForReporting(SOME_SERVICE_TOKEN))
             .thenReturn(tasks);
-        when(taskInitiationFailuresLogService.reportInitiationFailures(tasks, SOME_SERVICE_TOKEN))
+        when(initiationService.initiateTasks(List.of(), SOME_SERVICE_TOKEN, TASK_INITIATION_FAILURES.name()))
             .thenReturn(jobReport);
         taskInitiationFailuresJob.run(SOME_SERVICE_TOKEN);
 
         verify(camundaService).getInitiationFailuresForReporting(SOME_SERVICE_TOKEN);
-        verify(camundaService, never()).getStaleUnconfiguredTasks(SOME_SERVICE_TOKEN);
         verify(taskInitiationFailuresLogService).reportInitiationFailures(tasks, SOME_SERVICE_TOKEN);
-        verify(initiationService, never()).initiateTasks(
-            tasks,
-            SOME_SERVICE_TOKEN,
-            TASK_INITIATION_FAILURES.name()
-        );
     }
 }

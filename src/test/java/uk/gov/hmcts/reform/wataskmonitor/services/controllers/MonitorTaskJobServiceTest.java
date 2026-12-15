@@ -7,7 +7,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.wataskmonitor.services.JobService;
-import uk.gov.hmcts.reform.wataskmonitor.services.jobs.initiation.InitiationJob;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -18,7 +17,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static uk.gov.hmcts.reform.wataskmonitor.domain.taskmonitor.JobName.INITIATION;
+import static uk.gov.hmcts.reform.wataskmonitor.domain.taskmonitor.JobName.TERMINATION;
 
 @ExtendWith(MockitoExtension.class)
 class MonitorTaskJobServiceTest {
@@ -29,7 +28,7 @@ class MonitorTaskJobServiceTest {
     AuthTokenGenerator authTokenGenerator;
 
     @Mock
-    InitiationJob initiationJob;
+    JobService jobService;
 
     List<JobService> jobServices;
 
@@ -38,7 +37,7 @@ class MonitorTaskJobServiceTest {
     @BeforeEach
     void setup() {
 
-        jobServices = List.of(initiationJob);
+        jobServices = List.of(jobService);
 
         monitorTaskJobService = new MonitorTaskJobService(
             jobServices, authTokenGenerator
@@ -46,28 +45,28 @@ class MonitorTaskJobServiceTest {
     }
 
     @Test
-    void should_run_initiation_job() {
+    void should_run_matching_job() {
         when(authTokenGenerator.generate())
             .thenReturn(SERVICE_TOKEN);
 
-        when(initiationJob.canRun(INITIATION))
+        when(jobService.canRun(TERMINATION))
             .thenReturn(true);
 
-        monitorTaskJobService.execute(INITIATION);
+        monitorTaskJobService.execute(TERMINATION);
 
-        verify(initiationJob, times(1)).run(SERVICE_TOKEN);
+        verify(jobService, times(1)).run(SERVICE_TOKEN);
     }
 
     @Test
     void should_throw_exception_when_job_fails() {
         when(authTokenGenerator.generate()).thenReturn(SERVICE_TOKEN);
-        when(initiationJob.canRun(INITIATION)).thenReturn(true);
-        doThrow(new RuntimeException("Job failed")).when(initiationJob).run(SERVICE_TOKEN);
+        when(jobService.canRun(TERMINATION)).thenReturn(true);
+        doThrow(new RuntimeException("Job failed")).when(jobService).run(SERVICE_TOKEN);
 
-        CompletableFuture<String> future = monitorTaskJobService.execute(INITIATION);
+        CompletableFuture<String> future = monitorTaskJobService.execute(TERMINATION);
 
         assertThrows(ExecutionException.class, future::get);
-        verify(initiationJob, times(1)).run(SERVICE_TOKEN);
+        verify(jobService, times(1)).run(SERVICE_TOKEN);
     }
 
 }

@@ -21,7 +21,6 @@ class TaskTerminationFailuresJobTest extends UnitBaseTest {
     @ParameterizedTest(name = "jobName: {0} expected: {1}")
     @CsvSource({
         "TERMINATION, false",
-        "INITIATION, false",
         "AD_HOC_DELETE_PROCESS_INSTANCES, false",
         "TASK_INITIATION_FAILURES, false",
         "TASK_TERMINATION_FAILURES, true"

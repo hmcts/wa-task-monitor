@@ -7,7 +7,6 @@ import io.restassured.http.Headers;
 import io.restassured.path.json.JsonPath;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.ResourceUtils;
 import uk.gov.hmcts.reform.wataskmonitor.clients.CamundaClient;
@@ -107,22 +106,6 @@ public class Common {
         return new TestVariables(caseId, response.get(0).getId(), response.get(0).getProcessInstanceId());
     }
 
-    public TestVariables setupDelayedTaskAndRetrieveIds() {
-
-        String caseId = given.createCcdCase();
-
-        List<CamundaTask> camundaTasks = given
-            .createDelayedTaskWithCaseId(caseId)
-            .and()
-            .retrieveDelayedTaskWithProcessVariableFilter("caseId", caseId);
-
-        if (camundaTasks.size() > 1) {
-            fail("Search was not an exact match and returned more than one task used: " + caseId);
-        }
-
-        return new TestVariables(caseId, camundaTasks.get(0).getId(), StringUtils.EMPTY);
-    }
-
     public void setupOrganisationalRoleAssignment(Headers headers) {
 
         UserInfo userInfo = authorizationProvider.getUserInfo(headers.getValue(AUTHORIZATION));
@@ -207,20 +190,6 @@ public class Common {
             serviceToken,
             body
         );
-    }
-
-    public Map<String, CamundaVariable> getTaskVariablesFromCamunda(Headers authenticationHeaders, String value) {
-
-        return camundaApiActions.get(
-                "process-instance/" + value + "/variables",
-                authenticationHeaders
-            ).then()
-            .statusCode(200)
-            .extract()
-            .body()
-            .jsonPath()
-            .getMap("");
-
     }
 
     public JsonPath getTaskFromTaskManagementApi(Headers authenticationHeaders, String value) {

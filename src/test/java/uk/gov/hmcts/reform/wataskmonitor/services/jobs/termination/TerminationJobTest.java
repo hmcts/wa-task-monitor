@@ -21,7 +21,6 @@ class TerminationJobTest extends UnitBaseTest {
     @ParameterizedTest(name = "jobName: {0} expected: {1}")
     @CsvSource({
         "TERMINATION, true",
-        "INITIATION, false",
         "AD_HOC_DELETE_PROCESS_INSTANCES, false"
     })
     void can_run(JobName jobName, boolean expectedResult) {

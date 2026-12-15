@@ -32,7 +32,6 @@ class CleanupSensitiveLogsJobTest extends UnitBaseTest {
     @ParameterizedTest(name = "jobName: {0} expected: {1}")
     @CsvSource({
         "TERMINATION, false",
-        "INITIATION, false",
         "AD_HOC_DELETE_PROCESS_INSTANCES, false",
         "MAINTENANCE_CAMUNDA_TASK_CLEAN_UP, false",
         "CLEANUP_SENSITIVE_LOG_ENTRIES, true",

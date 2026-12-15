@@ -23,7 +23,6 @@ class UpdateSearchIndexJobTest extends UnitBaseTest {
     @ParameterizedTest(name = "jobName: {0} expected: {1}")
     @CsvSource({
         "TERMINATION, false",
-        "INITIATION, false",
         "UPDATE_SEARCH_INDEX, true",
         "AD_HOC_DELETE_PROCESS_INSTANCES, false"
     })

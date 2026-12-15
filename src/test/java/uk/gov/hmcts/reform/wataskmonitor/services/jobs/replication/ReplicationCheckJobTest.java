@@ -23,7 +23,6 @@ class ReplicationCheckJobTest extends UnitBaseTest {
     @ParameterizedTest(name = "jobName: {0} expected: {1}")
     @CsvSource({
         "TERMINATION, false",
-        "INITIATION, false",
         "PERFORM_REPLICATION_CHECK, true",
         "AD_HOC_DELETE_PROCESS_INSTANCES, false"
     })

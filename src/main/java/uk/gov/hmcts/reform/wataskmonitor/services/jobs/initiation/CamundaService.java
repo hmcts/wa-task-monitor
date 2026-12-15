@@ -33,11 +33,6 @@ public class CamundaService {
         this.initiationJobConfig = initiationJobConfig;
     }
 
-    public List<CamundaTask> getInitiationCandidates(String serviceToken) {
-        log.info("Retrieving unconfigured task initiation candidates from Camunda.");
-        return getTasks(serviceToken, buildInitiationSearchQuery());
-    }
-
     public List<CamundaTask> getInitiationFailuresForReporting(String serviceToken) {
         if (!initiationJobConfig.isCamundaTimeLimitFlag()) {
             log.info("Initiation failure reporting skipped because the Camunda time limit is disabled.");
@@ -88,26 +83,6 @@ public class CamundaService {
         );
         log.info("{} task(s) retrieved successfully.", tasks.size());
         return tasks;
-    }
-
-    private String buildInitiationSearchQuery() {
-        String query = ResourceUtility.getResource(CAMUNDA_TASKS_CFT_TASK_STATE_UNCONFIGURED)
-            .replace("\"createdBefore\": \"*\",", "");
-
-        if (initiationJobConfig.isCamundaTimeLimitFlag()) {
-            ZonedDateTime createdTime = ZonedDateTime.now()
-                .minusMinutes(initiationJobConfig.getCamundaTimeLimit());
-            String createdAfter = createdTime.format(formatter);
-            query = query.replace(
-                "\"createdAfter\": \"*\",",
-                "\"createdAfter\": \"" + createdAfter + "\","
-            );
-        } else {
-            query = query.replace("\"createdAfter\": \"*\",", "");
-        }
-
-        log.info("Initiation build query: {}", LoggingUtility.logPrettyPrint(query));
-        return query;
     }
 
     private String buildInitiationFailureReportQuery() {
